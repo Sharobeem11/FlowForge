@@ -10,6 +10,7 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<Workflow> Workflows => Set<Workflow>();
+    public DbSet<Execution> Executions => Set<Execution>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

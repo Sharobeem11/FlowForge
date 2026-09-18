@@ -151,4 +151,70 @@ app.MapDelete("/workflows/{id}", async (Guid id, AppDbContext db) => {
     return Results.NoContent();
 });
 
+app.MapPost("/workflows/{id}/execute", async (Guid id, AppDbContext db) => {
+    var workflow = await db.Workflows.FindAsync(id);
+    if (workflow is null)
+    {
+        return Results.NotFound();
+    }
+
+    var execution = new Execution
+    {
+        Id = Guid.NewGuid(),
+        WorkflowId = workflow.Id,
+        Status = ExecutionStatus.Pending,
+        StartedAt = DateTime.UtcNow
+    };
+
+    db.Executions.Add(execution);
+    await db.SaveChangesAsync();
+
+    var response = new ExecutionResponse
+    {
+        Id = execution.Id,
+        WorkflowId = execution.WorkflowId,
+        Status = execution.Status,
+        StartedAt = execution.StartedAt,
+        CompletedAt = execution.CompletedAt,
+        ErrorMessage = execution.ErrorMessage
+    };
+
+    return Results.Created($"/executions/{execution.Id}", response);
+});
+
+app.MapGet("/executions/{id}", async (Guid id, AppDbContext db) => {
+    var execution = await db.Executions.FindAsync(id);
+    if (execution is null)
+    {
+        return Results.NotFound();
+    }
+
+    var response = new ExecutionResponse
+    {
+        Id = execution.Id,
+        WorkflowId = execution.WorkflowId,
+        Status = execution.Status,
+        StartedAt = execution.StartedAt,
+        CompletedAt = execution.CompletedAt,
+        ErrorMessage = execution.ErrorMessage
+    };
+
+    return Results.Ok(response);
+});
+
+app.MapGet("/executions", async (AppDbContext db) => {
+    var executions = await db.Executions.OrderByDescending(execution => execution.StartedAt).ToListAsync();
+    var response = executions.Select(execution => new ExecutionResponse
+    {
+        Id = execution.Id,
+        WorkflowId = execution.WorkflowId,
+        Status = execution.Status,
+        StartedAt = execution.StartedAt,
+        CompletedAt = execution.CompletedAt,
+        ErrorMessage = execution.ErrorMessage
+    });
+
+    return Results.Ok(response);
+});
+
 app.Run();

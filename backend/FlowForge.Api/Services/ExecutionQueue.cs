@@ -6,7 +6,7 @@ namespace FlowForge.Api.Services;
 
 public class ExecutionQueue
 {
-    private const string QueueName = "flowforge:executions";
+    public const string QueueName = "flowforge:executions";
     private readonly IConnectionMultiplexer _redis;
 
     public ExecutionQueue(IConnectionMultiplexer redis)

@@ -11,6 +11,8 @@ public class AppDbContext : DbContext
 
     public DbSet<Workflow> Workflows => Set<Workflow>();
     public DbSet<Execution> Executions => Set<Execution>();
+    public DbSet<Job> Jobs => Set<Job>();
+    public DbSet<JobResult> JobResults => Set<JobResult>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

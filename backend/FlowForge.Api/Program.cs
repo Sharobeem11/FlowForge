@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using FlowForge.Api.Data;
 using FlowForge.Api.Models;
 using FlowForge.Api.Dtos;
+using FlowForge.Api.Services;
 using StackExchange.Redis;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,6 +33,8 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(
         builder.Configuration.GetConnectionString("Redis")!
     )
 );
+
+builder.Services.AddSingleton<ExecutionQueue>();
 
 var app = builder.Build();
 
@@ -170,7 +173,7 @@ app.MapDelete("/workflows/{id}", async (Guid id, AppDbContext db) => {
     return Results.NoContent();
 });
 
-app.MapPost("/workflows/{id}/execute", async (Guid id, AppDbContext db) => {
+app.MapPost("/workflows/{id}/execute", async (Guid id, AppDbContext db, ExecutionQueue queue) => {
     var workflow = await db.Workflows.FindAsync(id);
     if (workflow is null)
     {
@@ -188,6 +191,12 @@ app.MapPost("/workflows/{id}/execute", async (Guid id, AppDbContext db) => {
     db.Executions.Add(execution);
     await db.SaveChangesAsync();
 
+    var message = new ExecutionMessage
+    {
+        ExecutionId = execution.Id
+    };
+    await queue.EnqueueAsync(message);
+    
     var response = new ExecutionResponse
     {
         Id = execution.Id,

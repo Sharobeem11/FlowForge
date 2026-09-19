@@ -3,6 +3,7 @@ using FlowForge.Api.Data;
 using FlowForge.Api.Models;
 using FlowForge.Api.Dtos;
 using FlowForge.Api.Services;
+using FlowForge.Api.Workers;
 using StackExchange.Redis;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,6 +36,7 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(
 );
 
 builder.Services.AddSingleton<ExecutionQueue>();
+builder.Services.AddHostedService<ExecutionWorker>();
 
 var app = builder.Build();
 
@@ -196,7 +198,7 @@ app.MapPost("/workflows/{id}/execute", async (Guid id, AppDbContext db, Executio
         ExecutionId = execution.Id
     };
     await queue.EnqueueAsync(message);
-    
+
     var response = new ExecutionResponse
     {
         Id = execution.Id,

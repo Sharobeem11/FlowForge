@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using FlowForge.Api.Data;
 using FlowForge.Api.Models;
 using FlowForge.Api.Dtos;
+using StackExchange.Redis;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,6 +26,12 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 // Add services to the container.
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddSingleton<IConnectionMultiplexer>(
+    ConnectionMultiplexer.Connect(
+        builder.Configuration.GetConnectionString("Redis")!
+    )
+);
 
 var app = builder.Build();
 

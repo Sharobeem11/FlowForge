@@ -2,6 +2,7 @@ using FlowForge.Api.Models;
 using Google.GenAI;
 using Google.GenAI.Types;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace FlowForge.Api.Services;
 
@@ -32,32 +33,53 @@ public class GeminiClassificationService : IGeminiClassificationService
             - Priority
             - Summary
             - Recommended Action
-            
-            Category must be one of:
-            Billing, Technical, Shipping, Account, Other
-            
-            Priority must be one of:
-            Low, Medium, High
             """;
+
+        var schema = JsonNode.Parse("""
+        {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "enum": ["Billing", "Technical", "Shipping", "Account", "Other"]
+                },
+                "priority": {
+                    "type": "string",
+                    "enum": ["Low", "Medium", "High"]
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "recommendedAction": {
+                    "type": "string"
+                }
+            },
+            "required": ["category", "priority", "summary", "recommendedAction"]
+        }
+        """);
 
         var response = await _client.Models.GenerateContentAsync(
             model: "gemini-3.6-flash",
-            contents: prompt);
+            contents: prompt,
+            config: new GenerateContentConfig
+            {
+                ResponseMimeType = "application/json",
+                ResponseJsonSchema = schema
+            });
             
         var text = response.Candidates?[0].Content?.Parts?[0]?.Text;
         
         if (string.IsNullOrWhiteSpace(text))
         {
             throw new InvalidOperationException("Gemini returned an empty response.");
-        
+        }
+
+        var classification = JsonSerializer.Deserialize<SupportTicketClassification>(text);
+        if (classification is null)
+        {
+            throw new InvalidOperationException("Gemini returned an invalid classification.");
         }
         
-        return new SupportTicketClassification
-        {
-            Category = "RAW_RESPONSE",
-            Priority = "RAW_RESPONSE",
-            Summary = text,
-            RecommendedAction = "Temporary test"
-        };
+        return classification;
     }
 }

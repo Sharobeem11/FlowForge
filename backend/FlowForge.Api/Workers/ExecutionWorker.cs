@@ -53,9 +53,37 @@ public class ExecutionWorker : BackgroundService
             }
 
             execution.Status = ExecutionStatus.Running;
+
+            var job = new Job
+            {
+                Id = Guid.NewGuid(),
+                ExecutionId = execution.Id,
+                Name = "Process Workflow",
+                Status = JobStatus.Pending,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            db.Jobs.Add(job);
             await db.SaveChangesAsync(stoppingToken);
 
             _logger.LogInformation("Execution {ExecutionId} is now running.", execution.Id);
+            _logger.LogInformation("Created job {JobId} for execution {ExecutionId}.", job.Id, execution.Id);
+
+            job.Status = JobStatus.Running;
+            job.StartedAt = DateTime.UtcNow;
+
+            await db.SaveChangesAsync(stoppingToken);
+
+            _logger.LogInformation("Job {JobId} is now running.", job.Id);
+
+            await Task.Delay(2000, stoppingToken);
+
+            job.Status = JobStatus.Completed;
+            job.CompletedAt = DateTime.UtcNow;
+
+            await db.SaveChangesAsync(stoppingToken);
+
+            _logger.LogInformation("Job {JobId} completed.", job.Id);
         }
     }
 }

@@ -5,7 +5,10 @@ using FlowForge.Api.Dtos;
 using FlowForge.Api.Services;
 using FlowForge.Api.Workers;
 using StackExchange.Redis;
+using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
+
+Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +40,7 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(
 
 builder.Services.AddSingleton<ExecutionQueue>();
 builder.Services.AddHostedService<ExecutionWorker>();
+builder.Services.AddSingleton<IGeminiClassificationService, GeminiClassificationService>();
 
 var app = builder.Build();
 
@@ -246,6 +250,12 @@ app.MapGet("/executions", async (AppDbContext db) => {
     });
 
     return Results.Ok(response);
+});
+
+app.MapGet("/ai-test", async (IGeminiClassificationService geminiService) =>
+{
+    var result = await geminiService.ClassifyAsync("I was charged twice for my subscription and need one of the charges refunded.");
+    return Results.Ok(result);
 });
 
 app.Run();

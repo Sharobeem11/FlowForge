@@ -52,56 +52,76 @@ public class ExecutionWorker : BackgroundService
                 continue;
             }
 
-            execution.Status = ExecutionStatus.Running;
+            Job? job = null;
 
-            var job = new Job
+            try {
+                execution.Status = ExecutionStatus.Running;
+
+                job = new Job
+                {
+                    Id = Guid.NewGuid(),
+                    ExecutionId = execution.Id,
+                    Name = "Process Workflow",
+                    Status = JobStatus.Pending,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                db.Jobs.Add(job);
+                await db.SaveChangesAsync(stoppingToken);
+
+                _logger.LogInformation("Execution {ExecutionId} is now running.", execution.Id);
+                _logger.LogInformation("Created job {JobId} for execution {ExecutionId}.", job.Id, execution.Id);
+
+                job.Status = JobStatus.Running;
+                job.StartedAt = DateTime.UtcNow;
+
+                await db.SaveChangesAsync(stoppingToken);
+
+                _logger.LogInformation("Job {JobId} is now running.", job.Id);
+
+                await Task.Delay(2000, stoppingToken);
+
+                job.Status = JobStatus.Completed;
+                job.CompletedAt = DateTime.UtcNow;
+
+                var jobResult = new JobResult
+                {
+                    Id = Guid.NewGuid(),
+                    JobId = job.Id,
+                    Output = "Workflow processed successfully.",
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                db.JobResults.Add(jobResult);
+
+                await db.SaveChangesAsync(stoppingToken);
+
+                _logger.LogInformation("Job {JobId} completed.", job.Id);
+                _logger.LogInformation("Created result {JobResultId} for job {JobId}.", jobResult.Id, job.Id);
+
+                execution.Status = ExecutionStatus.Completed;
+                execution.CompletedAt = DateTime.UtcNow;
+
+                await db.SaveChangesAsync(stoppingToken);
+
+                _logger.LogInformation("Execution {ExecutionId} completed.", execution.Id);
+            }
+            catch (Exception ex)
             {
-                Id = Guid.NewGuid(),
-                ExecutionId = execution.Id,
-                Name = "Process Workflow",
-                Status = JobStatus.Pending,
-                CreatedAt = DateTime.UtcNow
-            };
+                _logger.LogError(ex, "Execution {ExecutionId} failed.", execution.Id);
 
-            db.Jobs.Add(job);
-            await db.SaveChangesAsync(stoppingToken);
+                if (job is not null)
+                {
+                    job.Status = JobStatus.Failed;
+                    job.CompletedAt = DateTime.UtcNow;
+                    job.ErrorMessage = ex.Message;
+                }
+                execution.Status = ExecutionStatus.Failed;
+                execution.ErrorMessage = ex.Message;
+                execution.CompletedAt = DateTime.UtcNow;
 
-            _logger.LogInformation("Execution {ExecutionId} is now running.", execution.Id);
-            _logger.LogInformation("Created job {JobId} for execution {ExecutionId}.", job.Id, execution.Id);
-
-            job.Status = JobStatus.Running;
-            job.StartedAt = DateTime.UtcNow;
-
-            await db.SaveChangesAsync(stoppingToken);
-
-            _logger.LogInformation("Job {JobId} is now running.", job.Id);
-
-            await Task.Delay(2000, stoppingToken);
-
-            job.Status = JobStatus.Completed;
-            job.CompletedAt = DateTime.UtcNow;
-
-            var jobResult = new JobResult
-            {
-                Id = Guid.NewGuid(),
-                JobId = job.Id,
-                Output = "Workflow processed successfully.",
-                CreatedAt = DateTime.UtcNow
-            };
-
-            db.JobResults.Add(jobResult);
-
-            await db.SaveChangesAsync(stoppingToken);
-
-            _logger.LogInformation("Job {JobId} completed.", job.Id);
-            _logger.LogInformation("Created result {JobResultId} for job {JobId}.", jobResult.Id, job.Id);
-
-            execution.Status = ExecutionStatus.Completed;
-            execution.CompletedAt = DateTime.UtcNow;
-
-            await db.SaveChangesAsync(stoppingToken);
-
-            _logger.LogInformation("Execution {ExecutionId} completed.", execution.Id);
+                await db.SaveChangesAsync(stoppingToken);
+            }
         }
     }
 }

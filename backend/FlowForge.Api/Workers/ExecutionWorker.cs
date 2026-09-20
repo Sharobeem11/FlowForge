@@ -81,9 +81,27 @@ public class ExecutionWorker : BackgroundService
             job.Status = JobStatus.Completed;
             job.CompletedAt = DateTime.UtcNow;
 
+            var jobResult = new JobResult
+            {
+                Id = Guid.NewGuid(),
+                JobId = job.Id,
+                Output = "Workflow processed successfully.",
+                CreatedAt = DateTime.UtcNow
+            };
+
+            db.JobResults.Add(jobResult);
+
             await db.SaveChangesAsync(stoppingToken);
 
             _logger.LogInformation("Job {JobId} completed.", job.Id);
+            _logger.LogInformation("Created result {JobResultId} for job {JobId}.", jobResult.Id, job.Id);
+
+            execution.Status = ExecutionStatus.Completed;
+            execution.CompletedAt = DateTime.UtcNow;
+
+            await db.SaveChangesAsync(stoppingToken);
+
+            _logger.LogInformation("Execution {ExecutionId} completed.", execution.Id);
         }
     }
 }

@@ -9,4 +9,5 @@ public class Execution
     public DateTime StartedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
     public string? ErrorMessage { get; set; }
+    public string? Input { get; set; }
 }

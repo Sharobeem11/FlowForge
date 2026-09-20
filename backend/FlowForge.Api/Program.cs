@@ -175,7 +175,7 @@ app.MapDelete("/workflows/{id}", async (Guid id, AppDbContext db) => {
     return Results.NoContent();
 });
 
-app.MapPost("/workflows/{id}/execute", async (Guid id, AppDbContext db, ExecutionQueue queue) => {
+app.MapPost("/workflows/{id}/execute", async (Guid id, ExecuteWorkflowRequest request, AppDbContext db, ExecutionQueue queue) => {
     var workflow = await db.Workflows.FindAsync(id);
     if (workflow is null)
     {
@@ -187,7 +187,8 @@ app.MapPost("/workflows/{id}/execute", async (Guid id, AppDbContext db, Executio
         Id = Guid.NewGuid(),
         WorkflowId = workflow.Id,
         Status = ExecutionStatus.Pending,
-        StartedAt = DateTime.UtcNow
+        StartedAt = DateTime.UtcNow,
+        Input = request.Input
     };
 
     db.Executions.Add(execution);

@@ -218,23 +218,25 @@ app.MapPost("/workflows/{id}/execute", async (Guid id, ExecuteWorkflowRequest re
 });
 
 app.MapGet("/executions/{id}", async (Guid id, AppDbContext db) => {
-    var execution = await db.Executions.FindAsync(id);
+    var execution = await db.Executions
+        .Where(e => e.Id == id)
+        .Select(e => new ExecutionResponse
+        {
+            Id = e.Id,
+            WorkflowId = e.WorkflowId,
+            WorkflowName = e.Workflow.Name,
+            Status = e.Status,
+            StartedAt = e.StartedAt,
+            CompletedAt = e.CompletedAt,
+            ErrorMessage = e.ErrorMessage    
+        })
+        .FirstOrDefaultAsync();
     if (execution is null)
     {
         return Results.NotFound();
     }
 
-    var response = new ExecutionResponse
-    {
-        Id = execution.Id,
-        WorkflowId = execution.WorkflowId,
-        Status = execution.Status,
-        StartedAt = execution.StartedAt,
-        CompletedAt = execution.CompletedAt,
-        ErrorMessage = execution.ErrorMessage
-    };
-
-    return Results.Ok(response);
+    return Results.Ok(execution);
 });
 
 app.MapGet("/executions/{id}/result", async (Guid id, AppDbContext db) => {
@@ -250,18 +252,21 @@ app.MapGet("/executions/{id}/result", async (Guid id, AppDbContext db) => {
 });
 
 app.MapGet("/executions", async (AppDbContext db) => {
-    var executions = await db.Executions.OrderByDescending(execution => execution.StartedAt).ToListAsync();
-    var response = executions.Select(execution => new ExecutionResponse
-    {
-        Id = execution.Id,
-        WorkflowId = execution.WorkflowId,
-        Status = execution.Status,
-        StartedAt = execution.StartedAt,
-        CompletedAt = execution.CompletedAt,
-        ErrorMessage = execution.ErrorMessage
-    });
+    var executions = await db.Executions
+        .OrderByDescending(execution => execution.StartedAt)
+        .Select(execution => new ExecutionResponse
+        {
+            Id = execution.Id,
+            WorkflowId = execution.WorkflowId,
+            WorkflowName = execution.Workflow.Name,
+            Status = execution.Status,
+            StartedAt = execution.StartedAt,
+            CompletedAt = execution.CompletedAt,
+            ErrorMessage = execution.ErrorMessage
+        })
+        .ToListAsync();
 
-    return Results.Ok(response);
+    return Results.Ok(executions);
 });
 
 app.Run();

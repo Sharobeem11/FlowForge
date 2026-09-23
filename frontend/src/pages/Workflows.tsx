@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 type WorkflowStatus = "Active" | "Inactive";
 
@@ -17,6 +18,7 @@ function Workflows() {
     const [selectedWorkflow, setSelectedWorkflow] = useState<Workflow | null>(null);
     const [input, setInput] = useState("");
     const [executing, setExecuting] = useState(false);
+    const navigate = useNavigate();
 
     useEffect(() => {
         fetch("http://localhost:5297/workflows")
@@ -56,10 +58,11 @@ function Workflows() {
             }
 
             const execution = await response.json();
-            console.log("Execution created:", execution);
             
             setSelectedWorkflow(null);
             setInput("");
+            navigate(`/executions/${execution.id}`);
+            
         } catch {
             setError("Unable to execute workflow.");
         } finally {

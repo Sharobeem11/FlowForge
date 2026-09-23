@@ -79,6 +79,10 @@ public class GeminiClassificationService : IGeminiClassificationService
         {
             throw new InvalidOperationException("Gemini returned an invalid classification.");
         }
+        if (!classification.IsValid())
+        {
+            throw new InvalidOperationException("Gemini returned a classification with invalid values.");
+        }
         
         return classification;
     }

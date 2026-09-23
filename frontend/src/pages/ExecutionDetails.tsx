@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 type ExecutionStatus = "Pending" | "Running" | "Completed" | "Failed";
 
@@ -28,10 +28,12 @@ type Classification = {
 
 function ExecutionDetails() {
     const { id } = useParams();
+    const navigate = useNavigate();
     const [execution, setExecution] = useState<Execution | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [result, setResult] = useState<Classification | null>(null);
+    const [retrying, setRetrying] = useState(false);
 
     useEffect(() => {
         if (!id) return;
@@ -63,6 +65,8 @@ function ExecutionDetails() {
         
         fetchExecution();
 
+        
+
         const interval = setInterval(async () => {
             const data = await fetchExecution();
             if (data?.status === "Completed" || data?.status === "Failed") {
@@ -72,6 +76,31 @@ function ExecutionDetails() {
 
         return () => clearInterval(interval);
     }, [id]);
+
+    const retryExecution = async () => {
+        if (!id) return;
+            
+        setRetrying(true);
+        setError("");
+
+        try {
+            const response = await fetch(`http://localhost:5297/executions/${id}/retry`,
+                { method: "POST", }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to retry execution.");
+            } 
+
+            const newExecution = await response.json();
+
+            navigate(`/executions/${newExecution.id}`);
+        } catch {
+            setError("Unable to retry execution.");
+        } finally {
+            setRetrying(false);
+        }  
+    };
 
     if (loading) {
         return <p>Loading execution...</p>;
@@ -89,6 +118,11 @@ function ExecutionDetails() {
         <div>
             <h1>Execution Details</h1>
             <p><strong>Status:</strong> {execution.status}</p>
+            {execution.status === "Failed" && (
+                <button onClick={retryExecution} disabled={retrying}>
+                    {retrying ? "Retrying..." : "Retry Execution"}
+                </button>
+            )}
             <p><strong>Execution ID:</strong> {execution.id}</p>
             <p><strong>Workflow ID:</strong> {execution.workflowId}</p>
             

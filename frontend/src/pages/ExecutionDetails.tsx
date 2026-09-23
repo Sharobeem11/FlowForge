@@ -21,21 +21,33 @@ function ExecutionDetails() {
     useEffect(() => {
         if (!id) return;
 
-        fetch(`http://localhost:5297/executions/${id}`)
-            .then(response => {
+        const fetchExecution = async () => {
+            try {
+                const response = await fetch(`http://localhost:5297/executions/${id}`);
                 if (!response.ok) {
                     throw new Error("Failed to load execution.");
                 }
-                return response.json();
-            })
-            .then(data => {
+                const data = await response.json();
                 setExecution(data);
                 setLoading(false);
-            })
-            .catch(() => {
+
+                return data;
+            } catch {
                 setError("Unable to load execution.");
                 setLoading(false);
-            });
+            }
+        };
+        
+        fetchExecution();
+
+        const interval = setInterval(async () => {
+            const data = await fetchExecution();
+            if (data?.status === "Completed" || data?.status === "Failed") {
+                clearInterval(interval);
+            }
+        }, 2000);
+
+        return () => clearInterval(interval);
     }, [id]);
 
     if (loading) {

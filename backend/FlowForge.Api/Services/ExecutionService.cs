@@ -6,9 +6,9 @@ namespace FlowForge.Api.Services;
 
 public class ExecutionService {
     private readonly AppDbContext _db;
-    private readonly ExecutionQueue _queue;
+    private readonly IExecutionQueue _queue;
 
-    public ExecutionService(AppDbContext db, ExecutionQueue queue) {
+    public ExecutionService(AppDbContext db, IExecutionQueue queue) {
         _db = db;
         _queue = queue;
     }

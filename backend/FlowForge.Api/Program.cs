@@ -39,9 +39,11 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(
 );
 
 builder.Services.AddSingleton<ExecutionQueue>();
+builder.Services.AddSingleton<IExecutionQueue>(sp =>
+    sp.GetRequiredService<ExecutionQueue>());
+builder.Services.AddScoped<ExecutionService>();
 builder.Services.AddHostedService<ExecutionWorker>();
 builder.Services.AddSingleton<IGeminiClassificationService, GeminiClassificationService>();
-builder.Services.AddScoped<ExecutionService>();
 
 var app = builder.Build();
 

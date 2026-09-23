@@ -4,7 +4,7 @@ using StackExchange.Redis;
 
 namespace FlowForge.Api.Services;
 
-public class ExecutionQueue
+public class ExecutionQueue : IExecutionQueue
 {
     public const string QueueName = "flowforge:executions";
     private readonly IConnectionMultiplexer _redis;

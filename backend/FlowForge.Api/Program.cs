@@ -237,6 +237,18 @@ app.MapGet("/executions/{id}", async (Guid id, AppDbContext db) => {
     return Results.Ok(response);
 });
 
+app.MapGet("/executions/{id}/result", async (Guid id, AppDbContext db) => {
+    var result = await db.JobResults
+        .Where(r => r.Job.ExecutionId == id)
+        .OrderByDescending(r => r.CreatedAt)
+        .FirstOrDefaultAsync();
+
+    if (result is null) {
+        return Results.NotFound();
+    }
+    return Results.Ok(result);
+});
+
 app.MapGet("/executions", async (AppDbContext db) => {
     var executions = await db.Executions.OrderByDescending(execution => execution.StartedAt).ToListAsync();
     var response = executions.Select(execution => new ExecutionResponse

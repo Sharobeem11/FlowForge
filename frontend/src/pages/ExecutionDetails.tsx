@@ -12,11 +12,26 @@ type Execution = {
     errorMessage: string | null;
 };
 
+type JobResult = {
+    id: string;
+    jobId: string;
+    output: string;
+    createdAt: string;
+};
+
+type Classification = {
+    category: string;
+    priority: string;
+    summary: string;
+    recommendedAction: string;
+};
+
 function ExecutionDetails() {
     const { id } = useParams();
     const [execution, setExecution] = useState<Execution | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [result, setResult] = useState<Classification | null>(null);
 
     useEffect(() => {
         if (!id) return;
@@ -31,6 +46,14 @@ function ExecutionDetails() {
                 setExecution(data);
                 setLoading(false);
 
+                if (data.status === "Completed") {
+                    const resultResponse = await fetch(`http://localhost:5297/executions/${id}/result`);
+                    if (resultResponse.ok) {
+                        const jobResult: JobResult = await resultResponse.json();
+                        const classification: Classification = JSON.parse(jobResult.output);
+                        setResult(classification);
+                    }
+                }
                 return data;
             } catch {
                 setError("Unable to load execution.");
@@ -75,6 +98,16 @@ function ExecutionDetails() {
             )}
             {execution.errorMessage && (
                 <p><strong>Error:</strong> {execution.errorMessage}</p>
+            )}
+
+            {result && (
+                <div>
+                    <h2>AI Classification</h2>
+                    <p><strong>Category:</strong> {result.category}</p>
+                    <p><strong>Priority:</strong> {result.priority}</p>
+                    <p><strong>Summary:</strong> {result.summary}</p>
+                    <p><strong>Recommended Action:</strong>{" "}{result.recommendedAction}</p>
+                </div>
             )}
         </div>
     );

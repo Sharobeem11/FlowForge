@@ -252,10 +252,4 @@ app.MapGet("/executions", async (AppDbContext db) => {
     return Results.Ok(response);
 });
 
-app.MapGet("/ai-test", async (IGeminiClassificationService geminiService) =>
-{
-    var result = await geminiService.ClassifyAsync("I was charged twice for my subscription and need one of the charges refunded.");
-    return Results.Ok(result);
-});
-
 app.Run();

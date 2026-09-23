@@ -45,6 +45,8 @@ public class ExecutionWorker : BackgroundService
 
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var geminiService = scope.ServiceProvider.GetRequiredService<IGeminiClassificationService>();
+
             var execution = await db.Executions.FirstOrDefaultAsync(e => e.Id == executionMessage.ExecutionId, stoppingToken);
             if (execution is null)
             {
@@ -81,6 +83,9 @@ public class ExecutionWorker : BackgroundService
 
                 await Task.Delay(2000, stoppingToken);
 
+                var classification = await geminiService.ClassifyAsync(execution.Input ?? string.Empty);
+                var output = JsonSerializer.Serialize(classification);
+
                 job.Status = JobStatus.Completed;
                 job.CompletedAt = DateTime.UtcNow;
 
@@ -88,7 +93,7 @@ public class ExecutionWorker : BackgroundService
                 {
                     Id = Guid.NewGuid(),
                     JobId = job.Id,
-                    Output = "Workflow processed successfully.",
+                    Output = output,
                     CreatedAt = DateTime.UtcNow
                 };
 

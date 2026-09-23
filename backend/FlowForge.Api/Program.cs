@@ -41,6 +41,7 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(
 builder.Services.AddSingleton<ExecutionQueue>();
 builder.Services.AddHostedService<ExecutionWorker>();
 builder.Services.AddSingleton<IGeminiClassificationService, GeminiClassificationService>();
+builder.Services.AddScoped<ExecutionService>();
 
 var app = builder.Build();
 
@@ -251,46 +252,27 @@ app.MapGet("/executions/{id}/result", async (Guid id, AppDbContext db) => {
     return Results.Ok(result);
 });
 
-app.MapPost("/executions/{id}/retry", async (Guid id, AppDbContext db, ExecutionQueue queue) => {
-    var execution = await db.Executions.FirstOrDefaultAsync(e => e.Id == id);
+app.MapPost("/executions/{id}/retry", async (Guid id, ExecutionService executionService) => {
+    try {
+        var retryExecution = await executionService.RetryAsync(id);
+        if (retryExecution is null) {
+            return Results.NotFound();
+        }
+        
+        var response = new ExecutionResponse
+        {
+            Id = retryExecution.Id,
+            WorkflowId = retryExecution.WorkflowId,
+            Status = retryExecution.Status,
+            StartedAt = retryExecution.StartedAt,
+            CompletedAt = retryExecution.CompletedAt,
+            ErrorMessage = retryExecution.ErrorMessage
+        };
 
-    if (execution is null) {
-        return Results.NotFound();
+        return Results.Created($"/executions/{retryExecution.Id}", response);
+    } catch (InvalidOperationException ex) {
+        return Results.BadRequest(ex.Message);
     }
-
-    if (execution.Status != ExecutionStatus.Failed) {
-        return Results.BadRequest("Only failed executions can be retried.");
-    }
-
-    var retryExecution = new Execution
-    {
-        Id = Guid.NewGuid(),
-        WorkflowId = execution.WorkflowId,
-        Input = execution.Input,
-        Status = ExecutionStatus.Pending,
-        StartedAt = DateTime.UtcNow
-    };
-
-    db.Executions.Add(retryExecution);
-
-    await db.SaveChangesAsync();
-    
-    await queue.EnqueueAsync(new ExecutionMessage
-    {
-        ExecutionId = retryExecution.Id
-    });
-
-    var response = new ExecutionResponse
-    {
-        Id = retryExecution.Id,
-        WorkflowId = retryExecution.WorkflowId,
-        Status = retryExecution.Status,
-        StartedAt = retryExecution.StartedAt,
-        CompletedAt = retryExecution.CompletedAt,
-        ErrorMessage = retryExecution.ErrorMessage
-    };
-
-    return Results.Created($"/executions/{retryExecution.Id}", response);
 });
 
 app.MapGet("/executions", async (AppDbContext db) => {
